@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>xprocessor — payment processor for the x402 network</title>
+  <meta name="description" content="xprocessor — credit/debit card and on-chain purchases across the x402 network. api, docs, demo."/>
+  <style>
+    :root{
+      --bg:#0b0b0b;          /* deep black */
+      --panel:#101010;       /* slightly lighter */
+      --ink:#ffffff;         /* white */
+      --muted:#b9b9b9;       /* soft gray */
+      --accent:#ffffff;      /* pure white accents */
+      --glow: 0 0 40px rgba(255,255,255,.06);
+      --radius:20px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--ink); background:radial-gradient(1200px 800px at 80% -10%, rgba(255,255,255,.06), transparent 60%),
+                        radial-gradient(900px 700px at -10% 120%, rgba(255,255,255,.05), transparent 60%),
+                        var(--bg);
+      letter-spacing:.2px;
+    }
+    a{color:var(--ink); text-decoration:none}
+    .wrap{max-width:1200px; margin:0 auto; padding:0 20px}
+    /* announcement */
+    .announcement{background:#fff; color:#000; text-align:center; padding:8px 0; font-weight:700; text-transform:uppercase; letter-spacing:.5px}
+    /* nav */
+    .nav{position:sticky; top:0; z-index:50; backdrop-filter:saturate(120%) blur(8px); background:rgba(11,11,11,.6); border-bottom:1px solid rgba(255,255,255,.06)}
+    .nav-inner{display:flex; align-items:center; justify-content:space-between; height:70px}
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{width:38px; height:38px; border-radius:12px; background:linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.02)); display:grid; place-items:center; box-shadow:var(--glow);}
+    .brand .name{font-weight:700; text-transform:lowercase; letter-spacing:.5px}
+    .nav a.link{opacity:.8; margin-left:24px}
+    .nav a.link:hover{opacity:1}
+    .cta{display:inline-flex; align-items:center; gap:10px; padding:12px 16px; border:1px solid rgba(255,255,255,.14); border-radius:14px; background:rgba(255,255,255,.04); box-shadow:var(--glow)}
+    .cta:hover{background:rgba(255,255,255,.08)}
+
+    /* hero */
+    .hero{padding:90px 0 40px}
+    .h-grid{display:grid; grid-template-columns: 1.15fr .85fr; gap:32px}
+    @media (max-width: 900px){ .h-grid{grid-template-columns:1fr;}}
+    .title{font-size:clamp(36px, 5vw, 64px); line-height:1.08; font-weight:800; text-transform:lowercase;}
+    .subtitle{margin-top:14px; color:var(--muted); max-width:680px}
+    .btns{display:flex; gap:12px; margin-top:28px; flex-wrap:wrap}
+    .btn{padding:14px 18px; border-radius:14px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.06)}
+    .btn.primary{background:#fff; color:#000; font-weight:700}
+    .panel{background:var(--panel); border:1px solid rgba(255,255,255,.08); border-radius:var(--radius); box-shadow:var(--glow)}
+
+    /* logo card */
+    .logo-card{display:grid; place-items:center; padding:28px}
+    .logo-card svg{width:140px; height:140px; filter:drop-shadow(0 16px 30px rgba(255,255,255,.06))}
+    .pulse{animation: pulse 2.2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1; transform:translateZ(0)} 50%{opacity:.65; transform:scale(.98)}}
+
+    /* features */
+    .features{padding:40px 0}
+    .grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:16px}
+    @media (max-width: 900px){ .grid{grid-template-columns:1fr}}
+    .card{padding:22px; border-radius:18px; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08)}
+    .card h3{margin:0 0 6px 0; text-transform:lowercase}
+    .card p{margin:0; color:var(--muted)}
+
+    /* code block */
+    pre{margin:0; padding:16px; border-radius:14px; background:#0f0f0f; border:1px solid rgba(255,255,255,.08); overflow:auto; font-size:13.5px}
+    code{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+
+    /* sections */
+    section{padding:70px 0}
+    section h2{margin:0 0 12px 0; font-size:28px; text-transform:lowercase}
+    section p.lead{color:var(--muted); margin:0 0 20px 0}
+
+    /* demo */
+    .demo{display:grid; grid-template-columns: 1fr 1fr; gap:16px}
+    @media (max-width: 1000px){ .demo{grid-template-columns:1fr}}
+    .terminal{padding:16px; background:#0f0f0f; border:1px solid rgba(255,255,255,.1); border-radius:16px; min-height:260px; font-size:13.5px}
+    .terminal .bar{display:flex; gap:8px; margin-bottom:10px}
+    .dot{width:10px; height:10px; border-radius:50%; background:#fff; opacity:.16}
+    .run-btn{margin-top:12px}
+
+    /* footer */
+    footer{padding:50px 0; color:#9a9a9a; border-top:1px solid rgba(255,255,255,.06)}
+    footer a{color:#dcdcdc}
+  </style>
+</head>
+<body>
+  <div class="announcement">ca: coming soon</div>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <div class="brand">
+        <div class="logo" aria-label="xprocessor logo">
+          <!-- inline svg logo: document + lines + x badge -->
+          <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+            <rect x="26" y="22" rx="14" ry="14" width="54" height="76" stroke="white" stroke-width="10"/>
+            <rect x="36" y="44" width="26" height="8" rx="4" fill="white"/>
+            <rect x="36" y="60" width="32" height="8" rx="4" fill="white"/>
+            <rect x="36" y="76" width="22" height="8" rx="4" fill="white"/>
+            <g transform="translate(68,68)">
+              <path d="M18 18 L38 38 M38 18 L18 38" stroke="white" stroke-linecap="round" stroke-width="10"/>
+            </g>
+          </svg>
+        </div>
+        <span class="name">xprocessor</span>
+      </div>
+      <div>
+        <a class="link" href="#api">api</a>
+        <a class="link" href="#docs">docs</a>
+        <a class="link" href="#demo">demo</a>
+        <a class="link" href="#pricing">pricing</a>
+        <a class="link" href="https://x.com/xProcessor402" target="_blank" rel="noopener">twitter ↗</a>
+        <a class="cta" href="#start">get started</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- hero -->
+    <section class="hero">
+      <div class="h-grid">
+        <div>
+          <h1 class="title">process credit & debit card purchases across the x402 network</h1>
+          <p class="subtitle">xprocessor is a modern, minimal processor that bridges cards → on‑chain payments. built for builders and merchants who want clean ux, instant settlement, and a simple api.</p>
+          <div class="btns">
+            <a href="#demo" class="btn primary">run a live demo</a>
+            <a href="#api" class="btn">view api</a>
+            <a href="#docs" class="btn">read docs</a>
+          </div>
+        </div>
+        <div class="panel logo-card pulse" aria-hidden="true">
+          <!-- Large hero logo echoing the identity -->
+          <svg viewBox="0 0 200 200" fill="none">
+            <rect x="38" y="30" rx="18" ry="18" width="90" height="126" stroke="white" stroke-width="14"/>
+            <rect x="56" y="64" width="48" height="12" rx="6" fill="white"/>
+            <rect x="56" y="88" width="58" height="12" rx="6" fill="white"/>
+            <rect x="56" y="112" width="38" height="12" rx="6" fill="white"/>
+            <g transform="translate(110,110)">
+              <path d="M18 18 L56 56 M56 18 L18 56" stroke="white" stroke-linecap="round" stroke-width="14"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- features -->
+    <section>
+      <h2>why xprocessor</h2>
+      <p class="lead">fast setup, clean ux, and a spec that plays nicely with x402, solana pay, and your existing stack.</p>
+      <div class="grid">
+        <div class="card"><h3>instant settlement</h3><p>card → on‑chain settlement with configurable capture rules and webhooks.</p></div>
+        <div class="card"><h3>lower fees</h3><p>opt‑in routing and batching reduce overhead; pass savings to users.</p></div>
+        <div class="card"><h3>developer‑first</h3><p>simple endpoints, typed errors, test keys, and local mocks baked in.</p></div>
+        <div class="card"><h3>dispute‑aware</h3><p>automatic receipt proofs with x402 references attached to every charge.</p></div>
+        <div class="card"><h3>one ui</h3><p>drop‑in card + wallet component with dark theme that matches this site.</p></div>
+        <div class="card"><h3>global</h3><p>multi‑currency pricing with auto‑conversion on settlement.</p></div>
+      </div>
+    </section>
+
+    <!-- api -->
+    <section id="api">
+      <h2>api</h2>
+      <p class="lead">all endpoints are versioned under <code>/v1</code>. use your api key in the <code>authorization: bearer</code> header.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>create a charge</h3>
+          <pre><code># curl
+curl -X POST https://api.xprocessor.dev/v1/charges \
+  -H "authorization: bearer sk_test_..." \
+  -H "content-type: application/json" \
+  -d '{
+    "amount": 1299,
+    "currency": "usd",
+    "source": { "card_token": "tok_visa" },
+    "metadata": { "order_id": "ord_842" },
+    "settlement": { "network": "x402", "wallet": "your_wallet_address" }
+  }'
+</code></pre>
+        </div>
+        <div class="card">
+          <h3>node example</h3>
+          <pre><code>// node
+import fetch from "node-fetch";
+const res = await fetch("/v1/charges",{
+  method:"POST",
+  headers:{"authorization":"bearer sk_test_...","content-type":"application/json"},
+  body: JSON.stringify({ amount:1299, currency:"usd", source:{card_token:"tok_visa"}, settlement:{network:"x402", wallet:"..."} })
+});
+const charge = await res.json();
+</code></pre>
+        </div>
+        <div class="card">
+          <h3>webhook</h3>
+          <pre><code>// express webhook
+app.post('/webhooks/xprocessor', rawBody, verifySig, (req,res)=>{
+  const event = JSON.parse(req.body);
+  if(event.type === 'charge.settled'){ /* fulfill */ }
+  res.sendStatus(200);
+});
+</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- docs overview -->
+    <section id="docs">
+      <h2>docs</h2>
+      <p class="lead">a quick map of what you'll find inside the docs.</p>
+      <div class="grid">
+        <div class="card"><h3>getting started</h3><p>test keys, environment, and first charge in under five minutes.</p></div>
+        <div class="card"><h3>components</h3><p>drop‑in card+wallet ui, events, and style tokens.</p></div>
+        <div class="card"><h3>settlement</h3><p>x402 receipts, retries, and reconciliation to xvaut/xpay.</p></div>
+        <div class="card"><h3>security</h3><p>pci‑aware patterns, tokenization, and signed webhooks.</p></div>
+        <div class="card"><h3>errors</h3><p>typed errors with remediation hints and consistent http codes.</p></div>
+        <div class="card"><h3>roadmap</h3><p>xprocessor terminals, contactless support, and batch capture.</p></div>
+      </div>
+      <div class="btns" id="start">
+        <a class="btn primary" href="#demo">open demo</a>
+        <a class="btn" href="#api">see api examples</a>
+      </div>
+    </section>
+
+    <!-- demo -->
+    <section id="demo">
+      <h2>live demo</h2>
+      <p class="lead">this is a client‑side mock that simulates a card → x402 charge and settlement. it shows how you might use the api in practice.</p>
+      <div class="demo">
+        <div class="panel" style="padding:20px">
+          <label>amount (usd)</label>
+          <div style="display:flex; gap:10px; margin-top:6px">
+            <input id="amount" type="number" value="12.99" min="0" step="0.01" style="flex:1; padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,.16); background:#0f0f0f; color:#fff"/>
+            <button id="chargeBtn" class="btn primary">create charge</button>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px">
+            <input id="card" placeholder="card token e.g. tok_visa" value="tok_visa" style="padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,.16); background:#0f0f0f; color:#fff"/>
+            <input id="wallet" placeholder="wallet address for settlement" value="your_wallet_address" style="padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,.16); background:#0f0f0f; color:#fff"/>
+          </div>
+          <button id="settleBtn" class="btn run-btn" disabled>settle to x402</button>
+        </div>
+        <div class="terminal">
+          <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+<pre id="log"><code>$ xprocessor demo ready
+$ waiting for charge...
+</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- pricing -->
+    <section id="pricing">
+      <h2>pricing</h2>
+      <p class="lead">simple, transparent pricing. enterprise available.</p>
+      <div class="grid">
+        <div class="card"><h3>starter</h3><p>1.5% + $0.10 / card charge • on‑chain settlement included • test keys</p></div>
+        <div class="card"><h3>scale</h3><p>custom rps, volume discounts, priority support, and dedicated webhooks</p></div>
+        <div class="card"><h3>enterprise</h3><p>private routing, slas, pci guidance, and on‑prem options</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+      <div>© <span id="year"></span> xprocessor • all lowercase • minimal by design</div>
+      <div style="opacity:.8">
+        <a href="#api">api</a> • <a href="#docs">docs</a> • <a href="#demo">demo</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // tiny demo harness
+    const log = (msg)=>{
+      const pre=document.getElementById('log');
+      pre.textContent += `\n$ ${msg}`;
+      pre.scrollTop=pre.scrollHeight;
+    };
+
+    const chargeBtn = document.getElementById('chargeBtn');
+    const settleBtn = document.getElementById('settleBtn');
+
+    chargeBtn.addEventListener('click', ()=>{
+      const amount = parseFloat(document.getElementById('amount').value||'0');
+      const cents = Math.round(amount*100);
+      const card = document.getElementById('card').value.trim();
+      log(`creating charge { amount: ${cents}, currency: 'usd', source: { card_token: '${card}' } }`);
+      chargeBtn.disabled = true; chargeBtn.textContent='processing…';
+      setTimeout(()=>{
+        const id = 'ch_' + Math.random().toString(36).slice(2,10);
+        const approved = Math.random() > 0.06; // 94% approval for demo
+        if(approved){
+          log(`charge.approved id=${id}`);
+          settleBtn.disabled=false; settleBtn.classList.add('primary');
+          settleBtn.textContent='settle to x402';
+          chargeBtn.textContent='approved';
+        } else {
+          log(`charge.declined insufficient_funds`);
+          chargeBtn.textContent='declined';
+        }
+      }, 800+Math.random()*800);
+    });
+
+    settleBtn.addEventListener('click', ()=>{
+      const wallet = document.getElementById('wallet').value.trim()||'wallet_...';
+      log(`settlement.started network='x402' wallet='${wallet}'`);
+      settleBtn.disabled = true; settleBtn.textContent='settling…';
+      setTimeout(()=>{
+        log(`charge.settled receipt='x402_`+Math.random().toString(36).slice(2,8)+`'`);
+        settleBtn.textContent='settled';
+      }, 900+Math.random()*700);
+    });
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
